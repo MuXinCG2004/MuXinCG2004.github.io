@@ -1,98 +1,39 @@
 ---
-import { Image } from 'astro:assets'
-
-
-import { PostPreview } from 'astro-pure/components/pages'
-import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
-import { Button, Icon, Label } from 'astro-pure/user'
+import { getBlogCollection } from 'astro-pure/server'
+import NoteList from '@/components/blog/NoteList.astro'
+import SeriesDirectory from '@/components/blog/SeriesDirectory.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
-import Section from '@/components/home/Section.astro'
-import avatar from '@/assets/avatar.jpg'
 import config from '@/site-config'
+import { compareLessons } from '@/utils/learning'
 
-const allPosts = await getBlogCollection()
-const allPostsByDate = sortMDByDate(allPosts)
-const recentPosts = allPostsByDate.slice(0, 5)
-const seriesCount = new Set(allPosts.map((post) => post.data.series).filter(Boolean)).size
-const tagCount = new Set(allPosts.flatMap((post) => post.data.tags)).size
+const posts = (await getBlogCollection()).filter((post) => !post.data.draft)
+const recent = [...posts].sort((a, b) =>
+  (b.data.updatedDate ?? b.data.publishDate).getTime() -
+  (a.data.updatedDate ?? a.data.publishDate).getTime() ||
+  compareLessons(a, b)
+).slice(0, 6)
 ---
 
-<PageLayout meta={{ title: 'Home' }} highlightColor='#659EB9'>
-  <main class='flex w-full flex-col items-center'>
-    <section class='animate mb-10 flex flex-col items-center gap-y-7' id='content-header'>
-      <Image
-        src={avatar}
-        alt='profile'
-        class='h-28 w-auto rounded-full border p-1'
-        loading='eager'
-      />
+<PageLayout meta={{ title: '目录' }}>
+  <main id='main' class='book-page book-home'>
+    <header class='book-cover'>
+      <h1 class='paper-title'><span>MuXinCG</span> <span>计算机科学研究笔记</span></h1>
+      <p class='book-byline'><a href='/about'>{config.author}</a></p>
+    </header>
 
-      <div class='flex flex-col items-center gap-y-4'>
-        <h1 class='text-3xl font-bold'>{config.author}</h1>
-        <p class='max-w-md text-center text-muted-foreground'>Notes on algorithms, machine learning, systems, and the process of learning them.</p>
-        <div class='flex flex-wrap justify-center gap-x-7 gap-y-3'>
-          <Label title='Shandong University, China'>
-            <Icon name='location' class='size-5' slot='icon' />
-          </Label>
-          <Label
-            title='GitHub'
-            as='a'
-            href='https://github.com/MuXinCG2004'
-            target='_blank'
-            rel='noopener noreferrer'
-          >
-            <Icon name='github' class='size-5' slot='icon' />
-          </Label>
-          <Label title='Resume' as='a' href='/profile.pdf' download>
-            <Icon name='link' class='size-5' slot='icon' />
-          </Label>
-        </div>
-      </div>
+    <section class='book-section' aria-labelledby='volumes'>
+      <h2 id='volumes'>系列目录</h2>
+      <SeriesDirectory {posts} />
     </section>
 
-    <div id='content' class='animate flex flex-col gap-y-10 md:w-4/5 lg:w-5/6'>
-      <section aria-label='Blog overview' class='grid grid-cols-3 gap-2 border-y py-4 text-center sm:gap-4'>
-        <div>
-          <p class='text-2xl font-semibold'>{allPosts.length}</p>
-          <p class='text-xs uppercase tracking-wide text-muted-foreground'>Posts</p>
+    {recent.length > 0 && (
+      <section class='book-section' aria-labelledby='recent'>
+        <div class='book-section-heading'>
+          <h2 id='recent'>最近更新</h2>
+          <a href='/blog'>全部文章</a>
         </div>
-        <div>
-          <p class='text-2xl font-semibold'>{seriesCount}</p>
-          <p class='text-xs uppercase tracking-wide text-muted-foreground'>Series</p>
-        </div>
-        <div>
-          <p class='text-2xl font-semibold'>{tagCount}</p>
-          <p class='text-xs uppercase tracking-wide text-muted-foreground'>Topics</p>
-        </div>
+        <NoteList posts={recent} updated />
       </section>
-
-      <Section title='About'>
-        <p class='text-muted-foreground mt-1'>Computer Science Undergraduate</p>
-        <p class='text-muted-foreground leading-6'>
-          Undergraduate at Shandong University. Focused on algorithms, machine learning,
-          and systems. National Scholarship recipient.
-        </p>
-        <Button title='More about me' class='w-fit self-end' href='/about' variant='ahead' />
-      </Section>
-      {
-        recentPosts.length > 0 && (
-          <Section title='Posts'>
-            <ul class='flex flex-col gap-y-1.5 sm:gap-y-2'>
-              {recentPosts.map((p) => <PostPreview post={p} />)}
-            </ul>
-            <Button title='More posts' class='w-fit self-end' href='/blog' variant='ahead' />
-          </Section>
-        )
-      }
-
-      <Section title='Explore'>
-        <div class='flex flex-wrap gap-2'>
-          <Button title='Search posts' href='/search' variant='pill' />
-          <Button title='Browse by series' href='/series' variant='pill' />
-          <Button title='View archives' href='/archives' variant='pill' />
-          <Button title='Follow the roadmap' href='/roadmap' variant='pill' />
-        </div>
-      </Section>
-    </div>
+    )}
   </main>
 </PageLayout>

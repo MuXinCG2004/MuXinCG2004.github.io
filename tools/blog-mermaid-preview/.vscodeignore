@@ -1,0 +1,10 @@
+.vscode/**
+src/**
+out/**/*.map
+tsconfig.json
+node_modules/**
+package-lock.json
+*.vsix
+test-*.html
+test-*.md
+preview.png

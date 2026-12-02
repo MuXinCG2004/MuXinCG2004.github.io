@@ -1,0 +1,31 @@
+---
+import type { BlogPost } from '@/utils/learning'
+import { noteDate, noteDateValue } from '@/utils/research-notes'
+
+interface Props {
+  posts: BlogPost[]
+  numberedFrom?: number
+  updated?: boolean
+  descriptions?: boolean
+}
+
+const { posts, numberedFrom, updated, descriptions } = Astro.props
+const List = numberedFrom === undefined ? 'ul' : 'ol'
+---
+
+<List class='note-list' start={numberedFrom}>
+  {posts.map((post, index) => {
+    const { title, description, updatedDate, publishDate } = post.data
+    const date = (updated && updatedDate) || publishDate
+    return (
+      <li>
+        {numberedFrom !== undefined && <span class='note-number' aria-hidden='true'>{numberedFrom + index}.</span>}
+        <div class='note-list-text'>
+          <a href={`/blog/${post.id}`}>{title}</a>
+          {descriptions && <p>{description}</p>}
+        </div>
+        <time datetime={noteDateValue(date)}>{noteDate(date)}</time>
+      </li>
+    )
+  })}
+</List>

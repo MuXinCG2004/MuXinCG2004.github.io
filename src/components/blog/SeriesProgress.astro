@@ -1,0 +1,40 @@
+---
+import LearningProgress from '@/components/blog/LearningProgress.astro'
+import LessonReadButton from '@/components/blog/LessonReadButton.astro'
+import { getSeriesLessons, type BlogPost } from '@/utils/learning'
+import { seriesPath } from '@/utils/slug'
+
+interface Props {
+  currentPost: BlogPost
+  posts: BlogPost[]
+}
+
+const { currentPost, posts } = Astro.props
+const { series } = currentPost.data
+if (!series) return
+
+const lessons = getSeriesLessons(posts, series)
+const position = lessons.findIndex((post) => post.id === currentPost.id)
+if (position < 0) return
+
+const previous = lessons[position - 1]
+const next = lessons[position + 1]
+---
+
+<LearningProgress posts={lessons} title={series} {series} currentLesson={currentPost.id} locale='zh'>
+  <section aria-labelledby='series-progress-title'>
+    <div class='paper-progress-header'>
+      <div>
+        <h2 id='series-progress-title'><a href={seriesPath(series)}>{series}</a></h2>
+        <p>第 {position + 1} / {lessons.length} 篇 <span hidden role='status' data-lesson-count></span></p>
+      </div>
+      <LessonReadButton post={currentPost} />
+    </div>
+    {(previous || next) && (
+      <nav class='paper-neighbors' aria-label='相邻篇目'>
+        {previous && <a href={`/blog/${previous.id}`} rel='prev'><span>上一篇</span>{previous.data.title}</a>}
+        {next && <a href={`/blog/${next.id}`} rel='next'><span>下一篇</span>{next.data.title}</a>}
+      </nav>
+    )}
+  </section>
+</LearningProgress>

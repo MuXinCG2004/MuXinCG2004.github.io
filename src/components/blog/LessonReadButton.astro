@@ -1,0 +1,24 @@
+---
+import type { BlogPost } from '@/utils/learning'
+
+interface Props {
+  post: BlogPost
+  class?: string
+}
+
+const { post, class: className } = Astro.props
+---
+
+<button
+  type='button'
+  class:list={[
+    'rounded-md border px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-primary focus-visible:outline-offset-2 aria-pressed:border-primary/30 aria-pressed:bg-primary/10 aria-pressed:text-primary',
+    className
+  ]}
+  aria-label={`Mark ${post.data.title} as read`}
+  aria-pressed='false'
+  data-lesson-toggle={post.id}
+  hidden
+>
+  Mark as read
+</button>

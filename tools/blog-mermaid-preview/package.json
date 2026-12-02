@@ -1,0 +1,61 @@
+{
+  "name": "blog-mermaid-preview",
+  "displayName": "Blog Mermaid Preview",
+  "description": "Preview Markdown with blog-themed Mermaid diagrams. Double-click a diagram to edit its source, save to write back to the Markdown file.",
+  "version": "0.1.3",
+  "publisher": "muxincg",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MuXinCG2004/muxincg2004.github.io"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "mermaid",
+    "preview",
+    "blog"
+  ],
+  "activationEvents": [
+    "onCommand:blogMermaid.openPreview",
+    "onUri"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "blogMermaid.openPreview",
+        "title": "Blog: Open Mermaid Preview",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "blogMermaid.refreshPreview",
+        "title": "Blog: Refresh Mermaid Preview"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "blogMermaid.openPreview",
+          "when": "editorLangId == markdown",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^2.24.0",
+    "typescript": "^5.4.5"
+  }
+}

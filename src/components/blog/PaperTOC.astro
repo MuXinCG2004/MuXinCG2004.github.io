@@ -1,0 +1,23 @@
+---
+import type { getPaperHeadings } from '@/utils/paper-headings'
+
+interface Props {
+  headings: ReturnType<typeof getPaperHeadings>
+}
+
+const { headings } = Astro.props
+const minDepth = Math.min(...headings.map(({ depth }) => depth))
+---
+
+<nav aria-label='本文目录'>
+  <ol class='paper-toc'>
+    {headings.map(({ depth, slug, text, number }) => (
+      <li style={`--toc-indent:${Math.max(0, depth - minDepth)}`}>
+        <a href={`#${encodeURIComponent(slug)}`} data-paper-toc-link={slug}>
+          {number && <span class='toc-number'>{number}</span>}
+          {text}
+        </a>
+      </li>
+    ))}
+  </ol>
+</nav>

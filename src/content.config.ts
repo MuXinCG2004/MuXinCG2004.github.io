@@ -40,6 +40,8 @@ const blog = defineCollection({
       seriesOrder: z.number().optional(),
       // Special fields
       comment: z.boolean().default(true),
+      // Editorial abstract. Kept separate from generated summaries.
+      abstract: z.string().optional(),
       // AI-generated TL;DR. Filled in by `npm run summaries`; never write by hand.
       summary: z.string().optional()
     })

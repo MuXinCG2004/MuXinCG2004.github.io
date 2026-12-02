@@ -1,0 +1,59 @@
+---
+import '@pagefind/default-ui/css/ui.css'
+---
+
+{
+  import.meta.env.DEV ? (
+    <p class='mt-4 text-sm text-muted-foreground'>Search is available after a production build.</p>
+  ) : (
+    <blog-search class='mt-4 block' />
+  )
+}
+
+<script>
+  // @ts-expect-error Pagefind Default UI does not publish TypeScript declarations.
+  import { PagefindUI } from '@pagefind/default-ui'
+
+  type SearchResult = { url: string; sub_results: { url: string }[] }
+
+  const formatURL = (url: string) => url.replace(/\/(?=#|$)/, '')
+
+  class BlogSearch extends HTMLElement {
+    private search?: { destroy(): void }
+
+    connectedCallback() {
+      this.search = new PagefindUI({
+        element: this,
+        baseUrl: import.meta.env.BASE_URL,
+        bundlePath: `${import.meta.env.BASE_URL.replace(/\/$/, '')}/pagefind/`,
+        showImages: false,
+        showSubResults: true,
+        debounceTimeoutMs: 0,
+        processResult(result: SearchResult) {
+          result.url = formatURL(result.url)
+          for (const section of result.sub_results) section.url = formatURL(section.url)
+        }
+      })
+    }
+
+    disconnectedCallback() {
+      this.search?.destroy()
+    }
+  }
+
+  customElements.define('blog-search', BlogSearch)
+</script>
+
+<style>
+  blog-search {
+    --pagefind-ui-scale: 0.8;
+    --pagefind-ui-primary: hsl(var(--primary) / var(--un-bg-opacity, 1));
+    --pagefind-ui-text: hsl(var(--foreground) / var(--un-text-opacity, 1));
+    --pagefind-ui-background: hsl(var(--muted) / var(--un-bg-opacity, 1));
+    --pagefind-ui-border: hsl(var(--border) / var(--un-border-opacity, 1));
+    --pagefind-ui-tag: hsl(var(--muted-foreground) / var(--un-bg-opacity, 1));
+    --pagefind-ui-border-width: 2px;
+    --pagefind-ui-border-radius: calc(var(--radius) + 2px);
+    --pagefind-ui-font: sans-serif;
+  }
+</style>

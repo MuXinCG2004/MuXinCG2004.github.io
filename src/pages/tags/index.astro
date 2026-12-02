@@ -1,50 +1,19 @@
 ---
 import { getBlogCollection, getUniqueTagsWithCount } from 'astro-pure/server'
-import { Button } from 'astro-pure/user'
-import { cn } from 'astro-pure/utils'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import { tagPath } from '@/utils/slug'
 
-const allPosts = await getBlogCollection()
-const allTags = getUniqueTagsWithCount(allPosts)
-
-const meta = {
-  description: "A list of all the topics I've written about in my posts",
-  title: 'All Tags'
-}
+const tags = getUniqueTagsWithCount(await getBlogCollection())
 ---
 
-<PageLayout {meta}>
-  <Button title='Back' href='/blog' variant='back' />
-  <main class='mt-6 lg:mt-10'>
-    <div id='content-header' class='animate'>
-      <h1 class='mb-6 text-3xl font-medium'>Tags</h1>
-    </div>
-
-    <div id='content' class='animate'>
-      {
-        allTags.length > 0 ? (
-          <ul class='flex flex-wrap gap-4'>
-            {allTags.map(([tag, val]) => (
-              <li>
-                <Button
-                  href={tagPath(tag)}
-                  variant='pill'
-                  class={cn(
-                    'items-start gap-x-1',
-                    val > 2 ? 'rounded-xl px-3 py-1 text-xl' : val > 1 && 'text-lg'
-                  )}
-                >
-                  {tag}
-                  <span class={val > 2 ? 'text-base' : 'text-xs'}>{val}</span>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>No tags yet.</p>
-        )
-      }
-    </div>
+<PageLayout meta={{ title: '标签索引' }}>
+  <main id='main' class='book-page'>
+    <a class='book-back' href='/blog'>全部文章</a>
+    <h1 class='paper-title'>标签索引</h1>
+    <ul class='tag-index'>
+      {tags.map(([tag, count]) => (
+        <li><a href={tagPath(tag)}>{tag}</a> <span>{count}</span></li>
+      ))}
+    </ul>
   </main>
 </PageLayout>

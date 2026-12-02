@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mermaid Preview Test</title>
+  <link rel="stylesheet" href="media/preview.css" />
+  <style>
+    body { padding: 24px; }
+    #content { max-width: 860px; }
+  </style>
+</head>
+<body class="vscode-dark">
+  <main id="content">
+    <h1>Mermaid Preview Test</h1>
+    <p>默认渲染为图像；双击图像进入编辑。</p>
+    <pre><code class="language-mermaid">flowchart LR
+    A["词表"] --> B["token IDs"]
+    B --> C["Embedding 矩阵 E"]
+    C --> D["特征向量"]</code></pre>
+    <pre><code class="language-mermaid">sequenceDiagram
+    participant U as User
+    participant M as Model
+    U->>M: prompt
+    M-->>U: tokens</code></pre>
+  </main>
+  <script>
+    window.acquireVsCodeApi = () => ({
+      postMessage(message) {
+        (window.__messages ||= []).push(message);
+        console.log('[test] postMessage', message);
+      }
+    });
+  </script>
+  <script src="media/mermaid.min.js"></script>
+  <script src="media/preview.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+---
+import config from '@/site-config'
+
+const url = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href
+const { title } = Astro.props as { title: string }
+const shares = {
+  weibo: `https://service.weibo.com/share/share.php?${new URLSearchParams({ url, title })}`,
+  x: `https://x.com/intent/tweet?${new URLSearchParams({ url, text: title })}`,
+  bluesky: `https://bsky.app/intent/compose?${new URLSearchParams({ text: `${title}\n${url}` })}`
+}
+---
+
+<details class='paper-publication' data-paper-publication data-qr-source={`${config.npmCDN}/qrcodejs/qrcode.min.js`}>
+  <summary>版权与分享</summary>
+  <p>{config.author} · <a href='https://creativecommons.org/licenses/by/4.0/'>CC BY-NC-SA 4.0</a></p>
+  <p><a href={url} data-published-url>文章链接</a></p>
+  <div class='paper-article-links'>
+    <button type='button' data-copy-article>复制链接</button>
+    <button type='button' data-qr-article>二维码</button>
+    {config.content.share?.map((share) => (
+      <a href={shares[share]} target='_blank' rel='noopener noreferrer'>{share === 'bluesky' ? 'Bluesky' : share === 'x' ? 'X' : '微博'}</a>
+    ))}
+  </div>
+  <div data-article-qr hidden aria-label='文章二维码'></div>
+  <p data-publication-status role='status'></p>
+</details>
+
+<script>
+  import { loadScript } from '@/utils/load-script'
+
+  type QRCodeConstructor = new (target: HTMLElement, options: { text: string; width: number; height: number }) => unknown
+
+  document.addEventListener('astro:page-load', () => {
+    const section = document.querySelector<HTMLElement>('[data-paper-publication]')
+    if (!section) return
+
+    const url = section.querySelector<HTMLAnchorElement>('[data-published-url]')!.href
+    const status = section.querySelector<HTMLElement>('[data-publication-status]')!
+    const image = section.querySelector<HTMLElement>('[data-article-qr]')!
+
+    section.onclick = async (event) => {
+      if (!(event.target instanceof HTMLElement)) return
+      if (event.target.matches('[data-copy-article]')) {
+        try {
+          await navigator.clipboard.writeText(url)
+          status.textContent = '已复制文章链接。'
+        } catch {
+          status.textContent = '可从上方复制文章链接。'
+        }
+      }
+      if (event.target.matches('[data-qr-article]')) {
+        image.hidden = !image.hidden
+        if (image.hidden || image.childNodes.length) return
+        try {
+          await loadScript(section.dataset.qrSource!)
+          const QRCode = (window as Window & { QRCode?: QRCodeConstructor }).QRCode
+          if (!QRCode) throw new Error('Missing QR code renderer')
+          if (!image.childNodes.length) new QRCode(image, { text: url, width: 144, height: 144 })
+        } catch {
+          image.hidden = true
+          status.textContent = '二维码暂时无法加载，可以使用文章链接。'
+        }
+      }
+    }
+  })
+</script>

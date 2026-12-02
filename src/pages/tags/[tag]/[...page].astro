@@ -2,9 +2,9 @@
 import type { GetStaticPaths, Page } from 'astro'
 import type { CollectionEntry } from 'astro:content'
 
-import { Paginator, PostPreview } from 'astro-pure/components/pages'
+import { Paginator } from 'astro-pure/components/pages'
 import { getBlogCollection, getUniqueTags, sortMDByDate } from 'astro-pure/server'
-import { Button } from 'astro-pure/user'
+import NoteList from '@/components/blog/NoteList.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import config from '@/site-config'
 import { createSlugMap } from '@/utils/slug'
@@ -46,13 +46,13 @@ const meta = {
 const paginationProps = {
   ...(page.url.prev && {
     prevUrl: {
-      text: `← Previous Tags`,
+      text: '上一页',
       url: page.url.prev
     }
   }),
   ...(page.url.next && {
     nextUrl: {
-      text: `Next Tags →`,
+      text: '下一页',
       url: page.url.next
     }
   })
@@ -60,20 +60,10 @@ const paginationProps = {
 ---
 
 <PageLayout {meta} data-pagefind-ignore={legacyUrl ? '' : undefined}>
-  <Button title='Back' href='/blog' variant='back' />
-  <main class='mt-6 lg:mt-10'>
-    <div id='content-header' class='animate'>
-      <h1 class='mb-6 flex items-end gap-x-2 text-3xl font-medium'>
-        Tags:
-        <span class='text-2xl'>#{tagName}</span>
-      </h1>
-    </div>
-
-    <section id='content' class='animate' aria-label='Blog post list'>
-      <ul class='flex flex-col gap-y-3 text-start'>
-        {page.data.map((post) => <PostPreview as='h2' {post} detailed />)}
-      </ul>
-      <Paginator {...paginationProps} />
-    </section>
+  <main id='main' class='book-page'>
+    <a class='book-back' href='/tags'>标签索引</a>
+    <h1 class='paper-title'>{tagName}</h1>
+    <NoteList posts={page.data} descriptions />
+    <Paginator {...paginationProps} />
   </main>
 </PageLayout>

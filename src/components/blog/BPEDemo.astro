@@ -1,0 +1,106 @@
+---
+import demoScript from './bpe-demo.js?url&no-inline'
+
+const example = 'banana bandana'
+---
+
+<figure class='not-prose bpe-figure'
+  data-pagefind-ignore
+>
+<bpe-merge-demo class='block border-y bg-muted/30 p-4 sm:p-5'>
+  <section aria-labelledby='bpe-demo-title' class='flex flex-col gap-4'>
+    <div>
+      <p id='bpe-demo-help' class='text-sm text-muted-foreground'>
+        演示以 Unicode 字符为初始 token，把整段输入当作一个序列。频次相同时，先合并最早出现的相邻
+        token 对。空格显示为 ␠。
+      </p>
+    </div>
+
+    <label class='block text-sm text-foreground'>
+      <span class='mb-1 block font-medium'>示例文本</span>
+      <input
+        class='w-full rounded-md border bg-background px-3 py-2 font-mono'
+        type='text'
+        value={example}
+        maxlength='120'
+        aria-describedby='bpe-demo-help'
+        autocomplete='off'
+        spellcheck='false'
+        data-bpe-input
+        disabled
+      />
+    </label>
+
+    <div>
+      <p class='text-sm font-medium text-foreground'>当前 token 序列</p>
+      <ul data-bpe-tokens class='mt-2 flex flex-wrap gap-1.5' aria-label='当前 token 序列'>
+        {Array.from(example, (token) => <li>{token === ' ' ? '␠' : token}</li>)}
+      </ul>
+    </div>
+
+    <div class='flex flex-wrap items-center gap-2'>
+      <button
+        type='button'
+        class='rounded-md border border-primary/30 bg-primary/10 px-3 py-1.5 text-sm font-medium text-foreground hover:bg-primary/20 disabled:opacity-60'
+        data-bpe-next
+        disabled
+      >
+        合并一步
+      </button>
+      <button
+        type='button'
+        class='rounded-md border bg-background px-3 py-1.5 text-sm text-foreground disabled:opacity-60'
+        data-bpe-reset
+        disabled
+      >
+        重置
+      </button>
+    </div>
+
+    <div role='status' aria-atomic='true' class='text-sm text-muted-foreground'>
+      <p data-bpe-result></p>
+      <p data-bpe-preview></p>
+    </div>
+
+    <details data-bpe-pairs hidden class='text-sm text-muted-foreground'>
+      <summary class='cursor-pointer font-medium'>查看相邻 token 对的频次</summary>
+      <ul data-bpe-counts class='mt-2 list-disc space-y-1 pl-6'></ul>
+    </details>
+
+    <noscript
+      ><p class='text-sm text-muted-foreground'>启用 JavaScript 后可逐步合并 token。</p></noscript
+    >
+  </section>
+</bpe-merge-demo>
+<figcaption id='bpe-demo-title'>图 1　BPE 合并演示</figcaption>
+</figure>
+
+<script is:inline type='module' src={demoScript}></script>
+
+<style>
+  .bpe-figure {
+    margin: 1.1rem 0;
+    font-family: var(--research-sans);
+  }
+
+  figcaption {
+    text-align: center;
+  }
+
+  [data-bpe-tokens] > :global(li) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    background: hsl(var(--background));
+    padding: 0.125rem 0.45rem;
+    color: hsl(var(--foreground));
+    font:
+      0.875rem/1.5 ui-monospace,
+      monospace;
+  }
+
+  [data-bpe-counts] {
+    overflow-wrap: anywhere;
+  }
+</style>

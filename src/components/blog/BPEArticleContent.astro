@@ -1,0 +1,19 @@
+---
+import BPEDemo from './BPEDemo.astro'
+
+const article = (await Astro.slots.render('default')) ?? ''
+const marker = '<!-- bpe-demo -->'
+const markerIndex = article.indexOf(marker)
+---
+
+{
+  markerIndex < 0 ? (
+    <Fragment set:html={article} />
+  ) : (
+    <>
+      <Fragment set:html={article.slice(0, markerIndex)} />
+      <BPEDemo />
+      <Fragment set:html={article.slice(markerIndex + marker.length)} />
+    </>
+  )
+}

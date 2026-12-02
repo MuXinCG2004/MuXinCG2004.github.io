@@ -1,78 +1,65 @@
 ---
 import type { GetStaticPaths, Page } from 'astro'
-import type { CollectionEntry } from 'astro:content'
 
-import { Paginator, PostPreview } from 'astro-pure/components/pages'
+import { Paginator } from 'astro-pure/components/pages'
 import { getBlogCollection } from 'astro-pure/server'
-import { Button } from 'astro-pure/user'
+import LearningProgress from '@/components/blog/LearningProgress.astro'
+import NoteList from '@/components/blog/NoteList.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import config from '@/site-config'
-import { createSlugMap } from '@/utils/slug'
+import { learningPath, type BlogPost } from '@/utils/learning'
+import { getSeriesVolumes } from '@/utils/research-notes'
+import { createSlugMap, seriesPath, slugify } from '@/utils/slug'
 
 export const prerender = true
 
 export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
-  const allPosts = await getBlogCollection()
-  const uniqueSeries = [
-    ...new Set(allPosts.map((p) => p.data.series).filter((s): s is string => !!s))
-  ]
-  const seriesBySlug = createSlugMap(uniqueSeries)
-
-  return [...seriesBySlug.entries()].flatMap(([seriesSlug, seriesName]) => {
-    const seriesPosts = allPosts
-      .filter((post) => post.data.series === seriesName)
-      .sort((a, b) => (a.data.seriesOrder ?? 0) - (b.data.seriesOrder ?? 0))
-    return paginate(seriesPosts, {
+  const volumes = getSeriesVolumes(await getBlogCollection())
+  createSlugMap(volumes.map(({ name }) => name))
+  return volumes.flatMap((volume) =>
+    paginate(volume.lessons, {
       pageSize: config.content.blogPageSize,
-      params: { series: seriesSlug },
-      props: { seriesName }
+      params: { series: slugify(volume.name) },
+      props: { volume }
     })
-  })
+  )
 }
 
 interface Props {
-  page: Page<CollectionEntry<'blog'>>
-  seriesName: string
+  page: Page<BlogPost>
+  volume: ReturnType<typeof getSeriesVolumes>[number]
 }
 
-const { page, seriesName } = Astro.props
-
-const meta = {
-  description: `All posts in the series - ${seriesName}`,
-  title: `Series: ${seriesName}`
-}
-
-const paginationProps = {
-  ...(page.url.prev && {
-    prevUrl: {
-      text: `← Previous`,
-      url: page.url.prev
-    }
-  }),
-  ...(page.url.next && {
-    nextUrl: {
-      text: `Next →`,
-      url: page.url.next
-    }
-  })
-}
+const { page, volume } = Astro.props
+const { name, label, description, lessons } = volume
+const roadmap = learningPath(name)
 ---
 
-<PageLayout {meta}>
-  <Button title='Back' href='/series' variant='back' />
-  <main class='mt-6 lg:mt-10'>
-    <div id='content-header' class='animate'>
-      <h1 class='mb-6 flex items-end gap-x-2 text-3xl font-medium'>
-        Series:
-        <span class='text-2xl'>{seriesName}</span>
-      </h1>
-    </div>
+<PageLayout meta={{ title: label, description }}>
+  <main id='main' class='book-page'>
+    <a class='book-back' href='/series'>系列目录</a>
+    <header class='volume-heading'>
+      <h1 class='paper-title'>{label}</h1>
+      {description && <p>{description}</p>}
+      <LearningProgress posts={lessons} title={label} series={name} locale='zh'>
+        <div class='volume-progress'>
+          <a href={`/blog/${lessons[0].id}`} data-continue-lesson>开始阅读</a>
+          <span hidden role='status' data-lesson-count></span>
+          {roadmap !== seriesPath(name) && <a href={roadmap}>学习路线</a>}
+        </div>
+      </LearningProgress>
+    </header>
 
-    <section id='content' class='animate' aria-label='Blog post list'>
-      <ul class='flex flex-col gap-y-3 text-start'>
-        {page.data.map((post) => <PostPreview as='h2' {post} detailed />)}
-      </ul>
-      <Paginator {...paginationProps} />
+    <section class='book-section' aria-labelledby='chapters'>
+      <div class='book-section-heading'>
+        <h2 id='chapters'>篇目</h2>
+        <span>{page.total} 篇</span>
+      </div>
+      <NoteList posts={page.data} numberedFrom={page.start + 1} descriptions />
+      <Paginator
+        prevUrl={page.url.prev ? { url: page.url.prev, text: '上一页' } : undefined}
+        nextUrl={page.url.next ? { url: page.url.next, text: '下一页' } : undefined}
+      />
     </section>
   </main>
 </PageLayout>

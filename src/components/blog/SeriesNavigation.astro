@@ -1,49 +1,36 @@
 ---
-import type { CollectionEntry } from 'astro:content'
+import { getSeriesLessons, type BlogPost } from '@/utils/learning'
+import { seriesDetails } from '@/utils/research-notes'
+import { seriesPath } from '@/utils/slug'
 
 interface Props {
-  currentPost: CollectionEntry<'blog'>
-  posts: CollectionEntry<'blog'>[]
+  currentPost: BlogPost
+  posts: BlogPost[]
 }
 
 const { currentPost, posts } = Astro.props
-
 const seriesName = currentPost.data.series
 if (!seriesName) return
 
-const seriesPosts = posts
-  .filter((p) => p.data.series === seriesName)
-  .sort((a, b) => (a.data.seriesOrder ?? 0) - (b.data.seriesOrder ?? 0))
-
-if (seriesPosts.length <= 1) return
+const { kind } = seriesDetails(seriesName)
+const lessons = getSeriesLessons(posts, seriesName)
 ---
 
-<nav class="mb-6 rounded-xl border bg-muted/30 p-4">
-  <h2 class="mb-3 text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-    {seriesName}
-    <span class="ml-1 text-xs font-normal">({seriesPosts.length} posts)</span>
-  </h2>
-  <ol class="flex flex-col gap-1">
-    {seriesPosts.map((post, index) => {
-      const isCurrent = post.id === currentPost.id
-      return (
+<details class='paper-series'>
+  <summary>
+    <span>{seriesName}</span>
+    {kind && <span class='paper-kind'> · {kind}</span>}
+  </summary>
+  <nav aria-label='系列篇目'>
+    <a href={seriesPath(seriesName)}>系列目录</a>
+    <ol>
+      {lessons.map((post) => (
         <li>
-          {isCurrent ? (
-            <span class="flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
-              <span class="min-w-5 text-center text-xs font-semibold">{index + 1}</span>
-              {post.data.title}
-            </span>
-          ) : (
-            <a
-              href={`/blog/${post.id}`}
-              class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
-            >
-              <span class="min-w-5 text-center text-xs">{index + 1}</span>
-              {post.data.title}
-            </a>
-          )}
+          <a href={`/blog/${post.id}`} aria-current={post.id === currentPost.id ? 'page' : undefined}>
+            {post.data.title}
+          </a>
         </li>
-      )
-    })}
-  </ol>
-</nav>
+      ))}
+    </ol>
+  </nav>
+</details>

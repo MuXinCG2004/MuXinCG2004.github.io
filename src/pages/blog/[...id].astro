@@ -3,6 +3,7 @@ import { render, type CollectionEntry } from 'astro:content'
 
 import { getBlogCollection, sortMDByDate } from 'astro-pure/server'
 import PostLayout from '@/layouts/BlogPost.astro'
+import BPEArticleContent from '@/components/blog/BPEArticleContent.astro'
 
 export const prerender = true
 
@@ -20,9 +21,17 @@ type Props = {
 }
 
 const { post, posts } = Astro.props
-const { Content, headings, remarkPluginFrontmatter } = await render(post)
+const { Content, headings } = await render(post)
 ---
 
-<PostLayout {post} {posts} {headings} {remarkPluginFrontmatter}>
-  <Content />
+<PostLayout {post} {posts} {headings}>
+  {
+    post.id === 'cs336-assignment1-basics' ? (
+      <BPEArticleContent>
+        <Content />
+      </BPEArticleContent>
+    ) : (
+      <Content />
+    )
+  }
 </PostLayout>

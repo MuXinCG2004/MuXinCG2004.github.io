@@ -17,7 +17,7 @@
 
     function loadGiscus() {
       const container = document.querySelector('.giscus')
-      if (!container || container.querySelector('iframe')) return
+      if (!container || container.querySelector('iframe, script')) return
 
       const script = document.createElement('script')
       script.src = 'https://giscus.app/client.js'

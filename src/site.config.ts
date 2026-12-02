@@ -3,11 +3,11 @@ import type { Config, IntegrationUserConfig, ThemeUserConfig } from 'astro-pure/
 export const theme: ThemeUserConfig = {
   // === Basic configuration ===
   /** Title for your website. Will be used in metadata and as browser tab title. */
-  title: "MuXinCG's Blog",
+  title: 'MuXinCG 计算机科学研究笔记',
   /** Will be used in index page & copyright declaration */
   author: 'Ziheng Zhang',
   /** Description metadata for your website. Can be used in page metadata. */
-  description: 'Undergraduate in Computer Science, Shandong University',
+  description: 'Ziheng Zhang 的机器学习、语言模型与计算机系统笔记。',
   /** The default favicon for your site which should be a path to an image in the `public/` directory. */
   favicon: '/favicon/favicon.ico',
   /** Specify the default language for this site. */
@@ -17,7 +17,6 @@ export const theme: ThemeUserConfig = {
     // effectively unsearchable.
     lang: 'zh',
     attrs: 'zh_CN',
-    // Site chrome and post titles stay English, so keep English date formatting.
     dateLocale: 'en-US',
     dateOptions: {
       day: 'numeric',
@@ -42,12 +41,13 @@ export const theme: ThemeUserConfig = {
   /** Configure the header of your site. */
   header: {
     menu: [
-      { title: 'Blog', link: '/blog' },
-      { title: 'Search', link: '/search' },
-      { title: 'Archives', link: '/archives' },
-      { title: 'Roadmap', link: '/roadmap' },
-      { title: 'Series', link: '/series' },
-      { title: 'About', link: '/about' }
+      { title: '文章', link: '/blog' },
+      { title: '系列', link: '/series' },
+      { title: '搜索', link: '/search' },
+      { title: '标签', link: '/tags' },
+      { title: '归档', link: '/archives' },
+      { title: '路线', link: '/roadmap' },
+      { title: '关于', link: '/about' }
     ]
   },
 
@@ -68,6 +68,7 @@ export const theme: ThemeUserConfig = {
       content: ' ↗',
       /** Properties for the external links element */
       properties: {
+        className: 'external-link-mark',
         style: 'user-select:none'
       }
     },

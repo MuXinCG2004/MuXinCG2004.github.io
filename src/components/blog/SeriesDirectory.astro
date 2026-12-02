@@ -1,0 +1,21 @@
+---
+import type { BlogPost } from '@/utils/learning'
+import { getSeriesVolumes } from '@/utils/research-notes'
+import { seriesPath } from '@/utils/slug'
+
+interface Props {
+  posts: BlogPost[]
+}
+const { posts } = Astro.props
+const volumes = getSeriesVolumes(posts)
+---
+
+<ul class='volume-list'>
+  {volumes.map(({ name, label, description, lessons }) => (
+    <li class='volume-entry'>
+      <h3><a href={seriesPath(name)}>{label}</a></h3>
+      <span class='volume-count'>{lessons.length} 篇</span>
+      {description && <p>{description}</p>}
+    </li>
+  ))}
+</ul>

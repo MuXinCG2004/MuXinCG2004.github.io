@@ -1,0 +1,129 @@
+---
+import type { BlogPost } from '@/utils/learning'
+
+interface Props {
+  posts: BlogPost[]
+  title: string
+  series?: string
+  currentLesson?: string
+  class?: string
+  locale?: 'en' | 'zh'
+}
+
+const { posts, title, series, currentLesson, class: className, locale = 'en' } = Astro.props
+---
+
+<learning-progress
+  class={className ?? 'block'}
+  data-lessons={JSON.stringify(posts.map(({ id }) => id))}
+  data-title={title}
+  data-series={series}
+  data-current-lesson={currentLesson}
+  data-locale={locale}
+>
+  <slot />
+</learning-progress>
+
+<script>
+  const progressChanged = 'blog:lesson-progress-changed'
+  const readKey = (id: string) => `blog:lesson-read:${id}`
+  const visitKey = (series: string) => `blog:last-lesson:${series}`
+  const temporaryValues = new Map<string, string | null>()
+
+  function readProgress(key: string) {
+    if (temporaryValues.has(key)) return temporaryValues.get(key)
+
+    try {
+      return localStorage.getItem(key)
+    } catch {
+      return null
+    }
+  }
+
+  function saveProgress(key: string, value: string | null) {
+    try {
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
+      temporaryValues.delete(key)
+    } catch {
+      temporaryValues.set(key, value)
+    }
+  }
+
+  class LearningProgress extends HTMLElement {
+    private lessonIds: string[] = []
+
+    connectedCallback() {
+      this.lessonIds = JSON.parse(this.dataset.lessons ?? '[]')
+      this.addEventListener('click', this.toggleRead)
+      document.addEventListener(progressChanged, this.refresh)
+      window.addEventListener('storage', this.refresh)
+      window.addEventListener('pageshow', this.openLesson)
+      this.openLesson()
+    }
+
+    disconnectedCallback() {
+      this.removeEventListener('click', this.toggleRead)
+      document.removeEventListener(progressChanged, this.refresh)
+      window.removeEventListener('storage', this.refresh)
+      window.removeEventListener('pageshow', this.openLesson)
+    }
+
+    private openLesson = () => {
+      const { currentLesson, series } = this.dataset
+      if (currentLesson && series) saveProgress(visitKey(series), currentLesson)
+      this.refresh()
+    }
+
+    private toggleRead = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return
+      const button = event.target.closest<HTMLButtonElement>('[data-lesson-toggle]')
+      const id = button?.dataset.lessonToggle
+      if (!id || !this.lessonIds.includes(id)) return
+
+      const key = readKey(id)
+      saveProgress(key, readProgress(key) === '1' ? null : '1')
+      document.dispatchEvent(new Event(progressChanged))
+    }
+
+    private refresh = () => {
+      const chinese = this.dataset.locale === 'zh'
+      const completed = new Set(this.lessonIds.filter((id) => readProgress(readKey(id)) === '1'))
+
+      for (const button of this.querySelectorAll<HTMLButtonElement>('[data-lesson-toggle]')) {
+        const isRead = completed.has(button.dataset.lessonToggle ?? '')
+        button.setAttribute('aria-pressed', String(isRead))
+        button.textContent = chinese ? (isRead ? '已读 ✓' : '标为已读') : (isRead ? 'Read ✓' : 'Mark as read')
+        button.hidden = false
+      }
+
+      const count = this.querySelector<HTMLElement>('[data-lesson-count]')
+      if (count) {
+        count.textContent = chinese ? `已读 ${completed.size} 篇` : `${completed.size} of ${this.lessonIds.length} read`
+        count.hidden = false
+      }
+
+      const link = this.querySelector<HTMLAnchorElement>('[data-continue-lesson]')
+      if (!link || this.lessonIds.length === 0) return
+
+      const firstUnread = this.lessonIds.find((id) => !completed.has(id))
+      const { series, title } = this.dataset
+      const lastSaved = series ? readProgress(visitKey(series)) : null
+      const lastIndex = this.lessonIds.findIndex((id) => id === lastSaved)
+      const resumeLesson = this.lessonIds.find(
+        (id, index) => index >= lastIndex && !completed.has(id)
+      )
+      const destination = resumeLesson ?? firstUnread ?? this.lessonIds[0]
+
+      let action = chinese ? '开始阅读' : 'Start learning'
+      if (!firstUnread) action = chinese ? '从头回顾' : 'Review from start'
+      else if (lastIndex >= 0 || completed.size > 0) action = chinese ? '继续阅读' : 'Continue learning'
+
+      link.href = `/blog/${destination}`
+      link.textContent = action
+      link.setAttribute('aria-label', `${action} ${title}`)
+    }
+  }
+
+  customElements.define('learning-progress', LearningProgress)
+</script>

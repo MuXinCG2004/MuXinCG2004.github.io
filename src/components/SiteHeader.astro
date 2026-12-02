@@ -1,0 +1,46 @@
+---
+import { Icon } from 'astro-pure/user'
+import config from '@/site-config'
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/'
+---
+
+<header class='site-header'>
+  <a class='site-wordmark' href='/' aria-label={config.title}>
+    <span>MuXinCG</span>
+    <span>计算机科学研究笔记</span>
+  </a>
+  <nav aria-label='站点导航'>
+    {config.header.menu?.map(({ title, link }) => (
+      <a href={link} aria-current={path === link || path.startsWith(link + '/') ? 'true' : undefined}>
+        {title}
+      </a>
+    ))}
+  </nav>
+  <button type='button' class='site-theme' data-site-theme aria-label='切换明暗主题'>
+    <Icon name='computer' class='site-theme-system' />
+    <Icon name='sun' class='site-theme-light' />
+    <Icon name='moon' class='site-theme-dark' />
+  </button>
+</header>
+
+<script>
+  import { getTheme, setTheme } from 'astro-pure/utils'
+
+  const labels: Record<string, string> = { system: '跟随系统', dark: '深色', light: '浅色' }
+
+  document.addEventListener('astro:page-load', () => {
+    const button = document.querySelector<HTMLButtonElement>('[data-site-theme]')
+    if (!button) return
+
+    function sync(theme: string) {
+      if (!button) return
+      button.dataset.theme = theme
+      button.title = `切换明暗主题（当前：${labels[theme]}）`
+      button.setAttribute('aria-label', button.title)
+    }
+
+    sync(getTheme() ?? 'system')
+    button.onclick = () => sync(setTheme(undefined, true) ?? 'system')
+  })
+</script>
