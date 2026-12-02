@@ -59,7 +59,7 @@ const GET = async (context: AstroGlobal) => {
 
   return rss({
     // Basic configs
-    trailingSlash: false,
+    trailingSlash: true,
     xmlns: { media: 'http://search.yahoo.com/mrss/' },
 
     // Contents
@@ -74,7 +74,7 @@ const GET = async (context: AstroGlobal) => {
             : post.data.heroImage?.src.src
         return {
           pubDate: post.data.publishDate,
-          link: `/blog/${post.id}`,
+          link: `/blog/${post.id}/`,
           customData: heroSrc
             ? `<media:content url="${new URL(heroSrc, siteUrl).href}" medium="image" />`
             : undefined,

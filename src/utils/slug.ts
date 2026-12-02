@@ -25,5 +25,5 @@ export function createSlugMap(labels: Iterable<string>) {
   return slugs
 }
 
-export const tagPath = (tag: string) => `/tags/${slugify(tag)}`
-export const seriesPath = (series: string) => `/series/${slugify(series)}`
+export const tagPath = (tag: string) => `/tags/${slugify(tag)}/`
+export const seriesPath = (series: string) => `/series/${slugify(series)}/`

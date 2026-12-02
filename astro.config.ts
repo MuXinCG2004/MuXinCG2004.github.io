@@ -9,9 +9,7 @@ import { remarkAlert } from 'remark-github-blockquote-alert'
 import remarkMath from 'remark-math'
 
 import rehypeAutolinkHeadings from './src/plugins/rehype-auto-link-headings.ts'
-import rehypePaper from './src/plugins/rehype-paper.ts'
 import remarkAnimeQuote from './src/plugins/remark-anime-quote.ts'
-import remarkHeadingLinks from './src/plugins/remark-heading-links.ts'
 import remarkMermaid from './src/plugins/remark-mermaid.ts'
 import {
   addCollapsible,
@@ -24,11 +22,13 @@ import {
   updateStyle
 } from './src/plugins/shiki-transformers.ts'
 import config from './src/site.config.ts'
+import pageLinks from './src/integrations/page-links.ts'
 
 // https://astro.build/config
 export default defineConfig({
   site: 'https://muxincg2004.github.io',
-  trailingSlash: 'never',
+  // GitHub Pages serves directory indexes and redirects slashless page URLs.
+  trailingSlash: 'always',
 
   image: {
     responsiveStyles: true,
@@ -38,6 +38,7 @@ export default defineConfig({
   },
 
   integrations: [
+    pageLinks(),
     AstroPureIntegration(config),
     sitemap({
       filter: (page) => !page.includes('/og/'),
@@ -51,7 +52,7 @@ export default defineConfig({
     host: true
   },
   markdown: {
-    remarkPlugins: [remarkMath, remarkAlert, remarkHeadingLinks, remarkAnimeQuote, remarkMermaid],
+    remarkPlugins: [remarkMath, remarkAlert, remarkAnimeQuote, remarkMermaid],
     rehypePlugins: [
       [rehypeKatex, { strict: false }],
       rehypeHeadingIds,
@@ -60,10 +61,9 @@ export default defineConfig({
         {
           behavior: 'append',
           properties: { className: ['anchor'] },
-          content: { type: 'text', value: '' }
+          content: { type: 'text', value: '#' }
         }
-      ],
-      rehypePaper
+      ]
     ],
     shikiConfig: {
       themes: {

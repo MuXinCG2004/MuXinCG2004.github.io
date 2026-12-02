@@ -1,13 +1,33 @@
 ---
+import Search from '@/components/performance/Search.astro'
+import { Button } from 'astro-pure/user'
 import PageLayout from '@/layouts/BaseLayout.astro'
-import BlogSearch from '@/components/blog/BlogSearch.astro'
 import { integ } from '@/site-config'
+
+const meta = {
+  description: 'Search relative posts of the whole blog',
+  title: 'Search'
+}
 ---
 
-<PageLayout meta={{ title: '全文搜索', description: '搜索研究笔记的标题和正文。' }}>
-  <main id='main' class='book-page'>
-    <a class='book-back' href='/blog'>全部文章</a>
-    <h1 class='paper-title'>全文搜索</h1>
-    {integ.pagefind && <BlogSearch />}
+<PageLayout {meta}>
+  <Button title='Back' href='/blog' variant='back' />
+  <main class='mt-6 lg:mt-10'>
+    <div id='content-header' class='animate'>
+      <h1 class='mb-6 text-3xl font-medium'>Search</h1>
+    </div>
+
+    <div id='content' class='animate'>
+      {
+        integ.pagefind ? (
+          <>
+            <p>Enter keywords to search blog posts</p>
+            <Search />
+          </>
+        ) : (
+          <p>Pagefind is disabled.</p>
+        )
+      }
+    </div>
   </main>
 </PageLayout>

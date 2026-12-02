@@ -1,406 +1,79 @@
----
-// Client-only mermaid loader. No-ops on pages without mermaid blocks.
-// Loads mermaid from a CDN lazily to keep zero bundle cost on other pages.
----
-
 <script>
-  type Mermaid = {
-    initialize: (cfg: Record<string, unknown>) => void
-    render: (
-      id: string,
-      text: string
-    ) => Promise<{ svg: string; bindFunctions?: (element: Element) => void }>
-    run: (opts?: {
-      querySelector?: string
-      nodes?: ArrayLike<Element>
-      suppressErrors?: boolean
-    }) => Promise<void>
-  }
+  import type { Mermaid } from 'mermaid'
 
-  declare global {
-    interface Window {
-      __mermaid?: Mermaid
-      __mermaidLoading?: Promise<Mermaid>
-    }
-  }
+  let renderer: Promise<Mermaid> | undefined
+  let observer: IntersectionObserver | undefined
+  let version = 0
+  let rendering = false
+  let sequence = 0
+  const pending = new Set<HTMLElement>()
+  const theme = () => document.documentElement.classList.contains('dark') ? 'dark' : 'default'
+  let lastTheme = theme()
 
-  const MERMAID_URLS = [
-    'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs',
-    'https://unpkg.com/mermaid@11/dist/mermaid.esm.min.mjs'
-  ]
-
-  const FONT_FAMILY =
-    "'Satoshi', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
-
-  type Hsl = { h: number; s: number; l: number }
-
-  function hslToHex(h: number, s: number, l: number): string {
-    const hue = ((h % 360) + 360) % 360
-    const sat = Math.min(1, Math.max(0, s))
-    const lig = Math.min(1, Math.max(0, l))
-    const c = (1 - Math.abs(2 * lig - 1)) * sat
-    const x = c * (1 - Math.abs(((hue / 60) % 2) - 1))
-    const m = lig - c / 2
-    let r = 0
-    let g = 0
-    let b = 0
-    if (hue < 60) [r, g, b] = [c, x, 0]
-    else if (hue < 120) [r, g, b] = [x, c, 0]
-    else if (hue < 180) [r, g, b] = [0, c, x]
-    else if (hue < 240) [r, g, b] = [0, x, c]
-    else if (hue < 300) [r, g, b] = [x, 0, c]
-    else [r, g, b] = [c, 0, x]
-
-    const to = (v: number) =>
-      Math.round((v + m) * 255)
-        .toString(16)
-        .padStart(2, '0')
-    return `#${to(r)}${to(g)}${to(b)}`
-  }
-
-  function hexToRgb(hex: string): [number, number, number] {
-    const value = hex.replace('#', '')
-    const full =
-      value.length === 3
-        ? value
-            .split('')
-            .map((c) => c + c)
-            .join('')
-        : value
-    const n = Number.parseInt(full, 16)
-    if (!Number.isFinite(n)) return [128, 128, 128]
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  }
-
-  function rgbToHex(r: number, g: number, b: number): string {
-    const to = (v: number) =>
-      Math.round(Math.min(255, Math.max(0, v)))
-        .toString(16)
-        .padStart(2, '0')
-    return `#${to(r)}${to(g)}${to(b)}`
-  }
-
-  function mix(a: string, b: string, weight: number): string {
-    const [ar, ag, ab] = hexToRgb(a)
-    const [br, bg, bb] = hexToRgb(b)
-    return rgbToHex(
-      ar * weight + br * (1 - weight),
-      ag * weight + bg * (1 - weight),
-      ab * weight + bb * (1 - weight)
-    )
-  }
-
-  function getThemeName(): 'light' | 'dark' {
-    return document.documentElement.classList.contains('dark') ? 'dark' : 'light'
-  }
-
-  function parseHsl(value: string): Hsl | null {
-    const cleaned = value
-      .trim()
-      .replace(/^hsla?\(\s*/i, '')
-      .replace(/\s*\)$/, '')
-      .replace(/,/g, ' ')
-    const parts = cleaned.split(/\s+/).filter(Boolean)
-    if (parts.length < 3) return null
-    const h = Number.parseFloat(parts[0])
-    const s = Number.parseFloat(parts[1])
-    const l = Number.parseFloat(parts[2])
-    if (![h, s, l].every(Number.isFinite)) return null
-    return { h, s, l }
-  }
-
-  function readColor(name: string, fallback: string): string {
-    const raw = getComputedStyle(document.documentElement)
-      .getPropertyValue(name)
-      .trim()
-    if (!raw) return fallback
-    if (raw.startsWith('#')) return raw
-    const hsl = parseHsl(raw)
-    return hsl ? hslToHex(hsl.h, hsl.s / 100, hsl.l / 100) : fallback
-  }
-
-  function readPrimaryHsl(): Hsl {
-    const raw = getComputedStyle(document.documentElement)
-      .getPropertyValue('--primary')
-      .trim()
-    return parseHsl(raw) ?? { h: 200, s: 30, l: 45 }
-  }
-
-  function makePalette(primary: Hsl, isDark: boolean): string[] {
-    const hues = [0, 12, -12, 24, -24, 36, -36, 6]
-    const light = isDark
-      ? [80, 74, 68, 62, 56, 84, 72, 66]
-      : [34, 40, 46, 52, 58, 30, 44, 50]
-    const sat = isDark
-      ? [55, 50, 45, 40, 35, 50, 45, 40]
-      : [38, 34, 32, 30, 28, 42, 34, 32]
-    return hues.map((offset, index) =>
-      hslToHex(primary.h + offset, sat[index] / 100, light[index] / 100)
-    )
-  }
-
-  function getMermaidConfig(): Record<string, unknown> {
-    // The diagram sits directly in the prose, so it follows the page theme
-    // instead of using the dark highlight card reserved for anime quotes.
-    const isDark = getThemeName() === 'dark'
-    const background = readColor('--background', isDark ? '#0b0b10' : '#fbfcfd')
-    const card = readColor('--card', isDark ? '#0a0a10' : '#ffffff')
-    const foreground = readColor('--foreground', isDark ? '#fafafa' : '#0a0a0b')
-    const primary = readColor('--primary', isDark ? '#b3f0ff' : '#517b93')
-    const border = readColor('--border', isDark ? '#2f2f38' : '#e0e0e6')
-    const secondary = readColor('--secondary', isDark ? '#26262b' : '#f5f5f7')
-    const muted = readColor('--muted', isDark ? '#1e1e24' : '#f2f2f4')
-    const accent = readColor('--accent', isDark ? '#26262b' : '#f5f5f7')
-    const destructive = readColor('--destructive', isDark ? '#9c3d4a' : '#d93b47')
-
-    const nodeFill = mix(primary, card, isDark ? 0.16 : 0.09)
-    const nodeBorder = mix(primary, border, 0.68)
-    const line = mix(primary, background, isDark ? 0.62 : 0.68)
-    const clusterFill = mix(muted, card, 0.58)
-    const secondaryFill = mix(secondary, card, 0.6)
-    const tertiaryFill = mix(accent, card, 0.55)
-    const noteFill = mix(primary, card, isDark ? 0.14 : 0.06)
-    const errorFill = mix(destructive, card, 0.14)
-    const palette = makePalette(readPrimaryHsl(), isDark)
-
-    return {
-      startOnLoad: false,
-      securityLevel: 'loose',
-      theme: 'base',
-      darkMode: isDark,
-      fontFamily: FONT_FAMILY,
-      themeVariables: {
-        darkMode: isDark,
-        background: 'transparent',
-        fontFamily: FONT_FAMILY,
-        fontSize: '14px',
-        primaryColor: nodeFill,
-        primaryTextColor: foreground,
-        primaryBorderColor: nodeBorder,
-        secondaryColor: secondaryFill,
-        secondaryTextColor: foreground,
-        secondaryBorderColor: border,
-        tertiaryColor: tertiaryFill,
-        tertiaryTextColor: foreground,
-        tertiaryBorderColor: border,
-        mainBkg: nodeFill,
-        nodeBorder,
-        nodeTextColor: foreground,
-        clusterBkg: clusterFill,
-        clusterBorder: border,
-        lineColor: line,
-        defaultLinkColor: line,
-        textColor: foreground,
-        edgeLabelBackground: card,
-        titleColor: foreground,
-        // sequence diagram
-        actorBkg: nodeFill,
-        actorBorder: nodeBorder,
-        actorTextColor: foreground,
-        actorLineColor: line,
-        signalColor: line,
-        signalTextColor: foreground,
-        labelBoxBkgColor: secondaryFill,
-        labelBoxBorderColor: border,
-        labelTextColor: foreground,
-        loopTextColor: foreground,
-        noteBkgColor: noteFill,
-        noteBorderColor: border,
-        noteTextColor: foreground,
-        activationBkgColor: noteFill,
-        activationBorderColor: nodeBorder,
-        sequenceNumberColor: foreground,
-        // class / state / ER / requirement
-        classText: foreground,
-        stateBkg: nodeFill,
-        stateLabelColor: foreground,
-        compositeBackground: clusterFill,
-        compositeBorder: border,
-        compositeTitleBackground: secondaryFill,
-        altBackground: secondaryFill,
-        transitionColor: line,
-        transitionLabelColor: foreground,
-        labelBackgroundColor: card,
-        attributeBackgroundColorOdd: nodeFill,
-        attributeBackgroundColorEven: card,
-        relationColor: line,
-        relationLabelBackground: card,
-        relationLabelColor: foreground,
-        requirementBackground: nodeFill,
-        requirementBorderColor: nodeBorder,
-        requirementTextColor: foreground,
-        // gantt
-        sectionBkgColor: clusterFill,
-        altSectionBkgColor: card,
-        sectionBkgColor2: clusterFill,
-        taskBkgColor: nodeFill,
-        taskBorderColor: nodeBorder,
-        taskTextColor: foreground,
-        taskTextOutsideColor: foreground,
-        taskTextLightColor: foreground,
-        activeTaskBkgColor: noteFill,
-        activeTaskBorderColor: nodeBorder,
-        gridColor: border,
-        doneTaskBkgColor: secondaryFill,
-        doneTaskBorderColor: border,
-        critBkgColor: errorFill,
-        critBorderColor: destructive,
-        todayLineColor: destructive,
-        // pie
-        pieTitleTextColor: foreground,
-        pieSectionTextColor: isDark ? '#0b0b10' : '#ffffff',
-        pieLegendTextColor: foreground,
-        pieStrokeColor: card,
-        pieOuterStrokeColor: border,
-        pie1: palette[0],
-        pie2: palette[1],
-        pie3: palette[2],
-        pie4: palette[3],
-        pie5: palette[4],
-        pie6: palette[5],
-        pie7: palette[6],
-        pie8: palette[7],
-        // git graph
-        git0: palette[0],
-        git1: palette[1],
-        git2: palette[2],
-        git3: palette[3],
-        git4: palette[4],
-        git5: palette[5],
-        git6: palette[6],
-        git7: palette[7],
-        // journey
-        cScale0: palette[0],
-        cScale1: palette[1],
-        cScale2: palette[2],
-        cScale3: palette[3],
-        cScale4: palette[4],
-        cScale5: palette[5],
-        cScale6: palette[6],
-        cScale7: palette[7],
-        // errors
-        errorBkgColor: errorFill,
-        errorTextColor: foreground
-      },
-      flowchart: {
-        htmlLabels: true,
-        curve: 'basis',
-        padding: 12,
-        nodeSpacing: 40,
-        rankSpacing: 55,
-        useMaxWidth: true
-      },
-      sequence: {
-        useMaxWidth: true,
-        wrap: true,
-        mirrorActors: false,
-        showSequenceNumbers: false
-      },
-      gantt: {
-        useMaxWidth: true,
-        barHeight: 20,
-        barGap: 4,
-        topPadding: 50,
-        leftPadding: 75,
-        gridLineStartPadding: 10,
-        fontSize: 12,
-        sectionFontSize: 13
-      },
-      pie: { useMaxWidth: true, textPosition: 0.75 },
-      gitGraph: { useMaxWidth: true, showBranches: true, showCommitLabel: true },
-      class: { useMaxWidth: true },
-      state: { useMaxWidth: true },
-      er: { useMaxWidth: true, entityPadding: 15 },
-      mindmap: { useMaxWidth: true, padding: 10 },
-      timeline: { useMaxWidth: true },
-      journey: { useMaxWidth: true }
-    }
-  }
-
-  async function loadMermaid(): Promise<Mermaid> {
-    if (window.__mermaid) return window.__mermaid
-    if (!window.__mermaidLoading) {
-      window.__mermaidLoading = (async () => {
-        let lastError: unknown
-        for (const url of MERMAID_URLS) {
-          try {
-            const module = await import(/* @vite-ignore */ url)
-            const mermaid = (module.default ?? module) as Mermaid
-            mermaid.initialize(getMermaidConfig())
-            window.__mermaid = mermaid
-            return mermaid
-          } catch (error) {
-            lastError = error
-          }
-        }
-        throw lastError ?? new Error('Failed to load Mermaid')
-      })()
-    }
-    return window.__mermaidLoading
-  }
-
-  let renderVersion = 0
-  let lastTheme = getThemeName()
-
-  async function renderMermaid() {
-    const theme = getThemeName()
-    const blocks = Array.from(document.querySelectorAll<HTMLElement>('pre.mermaid')).filter(
-      (block) => {
-        const source = block.dataset.source ?? block.textContent ?? ''
-        if (!source.trim()) return false
-        const processed = block.hasAttribute('data-processed')
-        return !processed || block.dataset.renderedTheme !== theme
-      }
-    )
-    if (!blocks.length) return
-
-    const version = ++renderVersion
+  async function renderPending() {
+    if (rendering) return
+    rendering = true
     try {
-      const mermaid = await loadMermaid()
-      if (version !== renderVersion) return
-      mermaid.initialize(getMermaidConfig())
-
-      // 逐个渲染，并显式传入唯一 id。
-      // 早先这里把所有块一次性交给 mermaid.run(): mermaid 内部用毫秒时间戳生成
-      // svg id，同一毫秒启动的多张图会拿到同一个 id，浏览器只画第一张，
-      // 其余的图会叠在错误的位置上。
-      let seq = 0
-      for (const block of blocks) {
-        if (version !== renderVersion) return
+      renderer ??= import('mermaid').then(({ default: mermaid }) => mermaid).catch((error) => {
+        renderer = undefined
+        throw error
+      })
+      const mermaid = await renderer
+      while (pending.size) {
+        const block = pending.values().next().value!
+        pending.delete(block)
+        if (!block.isConnected) continue
+        const currentVersion = version
         const source = block.dataset.source ?? block.textContent ?? ''
         block.dataset.source = source
-        block.dataset.renderedTheme = theme
+        mermaid.initialize({ startOnLoad: false, theme: theme(), securityLevel: 'loose', fontFamily: 'inherit' })
         try {
-          const id = `mmd-${Date.now()}-${seq++}`
-          const { svg, bindFunctions } = await mermaid.render(id, source)
-          block.removeAttribute('data-processed')
+          const { svg, bindFunctions } = await mermaid.render(`mmd-${sequence++}`, source)
+          if (currentVersion !== version || !block.isConnected) continue
           block.innerHTML = svg
-          block.setAttribute('data-processed', '')
+          block.dataset.processed = ''
           bindFunctions?.(block)
         } catch (error) {
-          block.textContent = source
           console.error('[mermaid] render failed', error)
         }
       }
     } catch (error) {
-      console.error('[mermaid] render failed', error)
+      console.error('[mermaid] could not load renderer', error)
+    } finally {
+      rendering = false
     }
   }
 
-  document.addEventListener('astro:page-load', () => {
-    lastTheme = getThemeName()
-    renderMermaid()
+  function observeDiagrams() {
+    observer?.disconnect()
+    version++
+    pending.clear()
+    lastTheme = theme()
+    observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        observer?.unobserve(entry.target)
+        pending.add(entry.target as HTMLElement)
+      }
+      if (pending.size) void renderPending()
+    }, { rootMargin: '400px' })
+    document.querySelectorAll<HTMLElement>('pre.mermaid').forEach((block) => observer!.observe(block))
+  }
+  document.addEventListener('astro:page-load', observeDiagrams)
+  document.addEventListener('astro:before-swap', () => {
+    observer?.disconnect()
+    version++
+    pending.clear()
   })
-
   new MutationObserver(() => {
-    const nextTheme = getThemeName()
-    if (nextTheme === lastTheme) return
-    lastTheme = nextTheme
-    renderMermaid()
-  }).observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['class']
-  })
+    if (theme() === lastTheme) return
+    lastTheme = theme()
+    document.querySelectorAll<HTMLElement>('pre.mermaid[data-processed]').forEach((block) => {
+      pending.add(block)
+    })
+    version++
+    if (pending.size) void renderPending()
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 </script>
 
 <style is:global>

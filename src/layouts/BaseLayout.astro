@@ -1,17 +1,17 @@
 ---
 import { ClientRouter } from 'astro:transitions'
-import { Footer, ThemeProvider } from 'astro-pure/components/basic'
+import { Footer } from 'astro-pure/components/basic'
+import Header from '@/components/performance/Header.astro'
+import ThemeProvider from '@/components/performance/ThemeProvider.astro'
 import type { SiteMeta } from 'astro-pure/types'
 import Analytics from '@/components/Analytics.astro'
 import BaseHead from '@/components/BaseHead.astro'
-import RssSubscribe from '@/components/RssSubscribe.astro'
-import SiteHeader from '@/components/SiteHeader.astro'
 import config from '@/site-config'
 
 // Import the global.css file here so that it is included on
 // all pages through the use of the <BaseLayout /> component.
+import '../../public/styles/global.css'
 import '@/assets/styles/app.css'
-import '@/assets/styles/research-notes.css'
 
 interface Props {
   meta: SiteMeta & {
@@ -51,15 +51,12 @@ const {
       )
     }
     <div class='w-full max-w-[70rem] px-4 sm:px-7 lg:px-10 min-h-[100dvh] flex flex-col justify-between'>
-      <SiteHeader />
-      <div class='w-full flex-1'>
+      <Header />
+      <div class="flex-1 w-full">
         <slot />
       </div>
-      <div class='site-colophon'>
-        <RssSubscribe />
-        <Analytics />
-        <Footer />
-      </div>
+      <Analytics />
+      <Footer/>
     </div>
 
     {/* Set highlight color */}

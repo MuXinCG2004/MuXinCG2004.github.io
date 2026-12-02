@@ -21,10 +21,10 @@ type Props = {
 }
 
 const { post, posts } = Astro.props
-const { Content, headings } = await render(post)
+const { Content, headings, remarkPluginFrontmatter } = await render(post)
 ---
 
-<PostLayout {post} {posts} {headings}>
+<PostLayout {post} {posts} {headings} {remarkPluginFrontmatter}>
   {
     post.id === 'cs336-assignment1-basics' ? (
       <BPEArticleContent>

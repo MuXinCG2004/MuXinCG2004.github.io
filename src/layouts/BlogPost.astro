@@ -1,133 +1,149 @@
 ---
-import { Image } from 'astro:assets'
 import type { MarkdownHeading } from 'astro'
 import type { CollectionEntry } from 'astro:content'
+
+// Plugin styles
 import 'katex/dist/katex.min.css'
 
-import { ArticleBottom } from 'astro-pure/components/pages'
+import { ArticleBottom, Hero } from 'astro-pure/components/pages'
+import Copyright from '@/components/performance/Copyright.astro'
+import TOC from '@/components/performance/TOC.astro'
+import PaperZoom from '@/components/blog/PaperZoom.astro'
+import PageLayout from '@/layouts/ContentLayout.astro'
 import Giscus from '@/components/blog/Giscus.astro'
 import Mermaid from '@/components/blog/Mermaid.astro'
-import PaperPublication from '@/components/blog/PaperPublication.astro'
-import PaperTOC from '@/components/blog/PaperTOC.astro'
-import PaperZoom from '@/components/blog/PaperZoom.astro'
 import RelatedPosts from '@/components/blog/RelatedPosts.astro'
 import SeriesNavigation from '@/components/blog/SeriesNavigation.astro'
-import SeriesProgress from '@/components/blog/SeriesProgress.astro'
-import PageLayout from '@/layouts/BaseLayout.astro'
-import config from '@/site-config'
-import { getPaperHeadings } from '@/utils/paper-headings'
-import { noteDate, noteDateValue } from '@/utils/research-notes'
-import { tagPath } from '@/utils/slug'
+import { integ } from '@/site-config'
 
 interface Props {
   post: CollectionEntry<'blog'>
   posts: CollectionEntry<'blog'>[]
   headings: MarkdownHeading[]
+  remarkPluginFrontmatter: Record<string, unknown>
 }
 
-const { post, posts, headings } = Astro.props
-const { id, data, filePath } = post
-const { abstract, description, heroImage, publishDate, title, updatedDate, tags } = data
+const {
+  post: { id, data },
+  posts,
+  headings,
+  remarkPluginFrontmatter
+} = Astro.props
 
-const socialImage = heroImage?.src.src ?? `/og/${id}.png`
+const {
+  description,
+  heroImage,
+  publishDate,
+  title,
+  updatedDate
+} = data
+
+// Augment astro-pure's "X min read" with word count, formatted for CJK + en.
+const formatWordCount = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`)
+const minutesRead = remarkPluginFrontmatter?.minutesRead as string | undefined
+const words = remarkPluginFrontmatter?.words as number | undefined
+const enhancedFrontmatter = {
+  ...remarkPluginFrontmatter,
+  minutesRead:
+    minutesRead && typeof words === 'number'
+      ? `${minutesRead} · ${formatWordCount(words)} words`
+      : minutesRead
+}
+
+const socialImage = heroImage
+  ? typeof heroImage.src === 'string'
+    ? heroImage.src
+    : heroImage.src.src
+  : `/og/${id}.png`
 const articleDate = publishDate.toISOString()
 const articleModifiedDate = updatedDate?.toISOString()
-const editUrl = filePath
-  ? `https://github.com/MuXinCG2004/muxincg2004.github.io/edit/main/${filePath.split('/').map(encodeURIComponent).join('/')}`
-  : undefined
-const toc = getPaperHeadings(headings)
-const hasToc = toc.length > 0
-if (hasToc && data.comment !== false) {
-  toc.push({ text: '讨论与勘误', slug: 'discussion', depth: 2, number: '' })
-}
+const primaryColor = data.heroImage?.color ?? 'hsl(var(--primary) / var(--un-text-opacity))'
 ---
 
-<PageLayout meta={{ articleDate, articleModifiedDate, description, ogImage: socialImage, title }}>
-  <main id='main' class='paper-stage' data-paper-reader>
-    <article class='paper-article'>
-      <header class='paper-header'>
-        <SeriesNavigation currentPost={post} {posts} />
-        <h1 class='paper-title'>{title}</h1>
-        <div class='paper-author'>
-          <a href='/about' rel='author'>{config.author}</a>
-          <time datetime={noteDateValue(publishDate)}>{noteDate(publishDate)}</time>
-          {updatedDate && <span>更新于 <time datetime={noteDateValue(updatedDate)}>{noteDate(updatedDate)}</time></span>}
-          {data.draft && <span>草稿</span>}
-        </div>
-      </header>
+<PageLayout
+  meta={{ articleDate, articleModifiedDate, description, ogImage: socialImage, title }}
+  highlightColor={primaryColor}
+  back='/blog'
+  searchable
+>
+  {!!headings.length && <TOC {headings} slot='sidebar' />}
 
-      {hasToc && (
-        <details class='paper-toc-mobile'>
-          <summary>本文目录</summary>
-          <PaperTOC headings={toc} />
-        </details>
-      )}
+  <Hero {data} remarkPluginFrontmatter={enhancedFrontmatter} slot='header' />
 
-      <div class='paper-text' data-pagefind-body>
-        <span data-pagefind-index-attrs='data-search-title' data-search-title={title}></span>
-        {tags.map((tag) => <span data-pagefind-filter={`tag:${tag}`}></span>)}
-        {abstract && (
-          <section class='paper-abstract' aria-labelledby='abstract-title'>
-            <h2 id='abstract-title'>摘要</h2>
-            <p>{abstract}</p>
-          </section>
-        )}
-        {heroImage && (
-          <figure class='paper-hero'>
-            <Image src={heroImage.src} alt={heroImage.alt ?? title} loading='eager' />
-          </figure>
-        )}
-        <div class='paper-content prose'>
-          <slot />
-        </div>
+  <SeriesNavigation currentPost={Astro.props.post} {posts} />
+
+  {data.summary && (
+    <aside class='tldr not-prose mb-6 mt-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3'>
+      <div class='mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-primary/80'>
+        <svg class='size-4' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>
+          <path d='M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83' />
+        </svg>
+        <span>TL;DR</span>
       </div>
+      <p class='text-sm leading-relaxed text-foreground/85'>{data.summary}</p>
+    </aside>
+  )}
 
-      {data.comment !== false && (
-        <section id='discussion' class='paper-discussion' aria-labelledby='discussion-title'>
-          <h2 id='discussion-title'>讨论与勘误</h2>
-          <Giscus />
-        </section>
-      )}
+  <slot />
 
-      <div class='paper-end'>
-        <SeriesProgress currentPost={post} {posts} />
-        {!data.series && <ArticleBottom collections={posts} {id} />}
-        <RelatedPosts currentPost={post} {posts} />
-        <div class='paper-article-links'>
-          {tags.map((tag) => <a href={tagPath(tag)}>{tag}</a>)}
-          {editUrl && <a href={editUrl}>在 GitHub 提交修订</a>}
-        </div>
-        <PaperPublication {title} />
-      </div>
-    </article>
+  <Fragment slot='bottom'>
+    <RelatedPosts currentPost={Astro.props.post} {posts} />
+    {data.comment !== false && <Giscus />}
+    <Copyright {data} />
+    <ArticleBottom collections={posts} {id} class='mt-3 sm:mt-6' />
+  </Fragment>
 
-    {hasToc && (
-      <aside class='paper-rail'>
-        <div>
-          <p>本文目录</p>
-          <PaperTOC headings={toc} />
-        </div>
-      </aside>
-    )}
-
-    <p class='sr-only' role='status' data-paper-status></p>
-    <div id='reading-progress' aria-hidden='true'></div>
-  </main>
+  <slot name='bottom-sidebar' slot='bottom-sidebar' />
 </PageLayout>
 
-{config.integ.mediumZoom.enable && <PaperZoom />}
+{integ.mediumZoom.enable && <PaperZoom />}
 <Mermaid />
 
+<div id='reading-progress' aria-hidden='true'></div>
 <script>
-  import { initPaperReader } from '@/utils/paper-reader'
-
-  let listeners: AbortController | undefined
-
+  let cleanup: (() => void) | null = null
   document.addEventListener('astro:page-load', () => {
-    listeners?.abort()
-    const article = document.querySelector<HTMLElement>('[data-paper-reader]')
-    if (!article) return
-    listeners = new AbortController()
-    initPaperReader(article, listeners.signal)
+    cleanup?.()
+    const bar = document.getElementById('reading-progress')
+    if (!bar) return
+    const update = () => {
+      const scrollTop = window.scrollY
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight
+      const progress = docHeight > 0 ? Math.min(scrollTop / docHeight, 1) : 0
+      bar.style.width = progress * 100 + '%'
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    cleanup = () => window.removeEventListener('scroll', update)
   })
+</script>
+
+<script>
+  // Code-block line linking: parse #code-<hash>-L10 or -L10-L20 and highlight.
+  function applyHashHighlight() {
+    const hash = window.location.hash.slice(1)
+    if (!hash) return
+    document
+      .querySelectorAll('.line.line-link-highlight')
+      .forEach((el) => el.classList.remove('line-link-highlight'))
+
+    const m = hash.match(/^(code-[a-z0-9]+)-L(\d+)(?:-L(\d+))?$/)
+    if (!m) return
+    const [, blockId, startStr, endStr] = m
+    const start = Number(startStr)
+    const end = endStr ? Number(endStr) : start
+    const block = document.getElementById(blockId)
+    if (!block) return
+    let firstHit: HTMLElement | null = null
+    block.querySelectorAll<HTMLElement>('.line[data-line]').forEach((el) => {
+      const n = Number(el.dataset.line)
+      if (n >= start && n <= end) {
+        el.classList.add('line-link-highlight')
+        if (firstHit === null) firstHit = el
+      }
+    })
+    ;(firstHit as HTMLElement | null)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+  document.addEventListener('astro:page-load', applyHashHighlight)
+  window.addEventListener('hashchange', applyHashHighlight)
 </script>

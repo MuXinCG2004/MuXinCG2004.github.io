@@ -1,5 +1,5 @@
 ---
-import { BackToTop } from 'astro-pure/components/pages'
+import BackToTop from '@/components/performance/BackToTop.astro'
 import type { SiteMeta } from 'astro-pure/types'
 import { Button, Icon } from 'astro-pure/user'
 import { cn } from 'astro-pure/utils'
@@ -12,9 +12,10 @@ interface Props {
   }
   highlightColor?: string
   back?: string
+  searchable?: boolean
 }
 
-const { meta, highlightColor, back = '/', ...props } = Astro.props
+const { meta, highlightColor, back = '/', searchable = false, ...props } = Astro.props
 ---
 
 <PageLayout {meta} {highlightColor} {...props}>
@@ -44,6 +45,7 @@ const { meta, highlightColor, back = '/', ...props } = Astro.props
       {/* Content */}
       <div
         id='content'
+        data-pagefind-body={searchable ? '' : undefined}
         class={cn(
           'max-w-none animate mt-8 md:min-w-[45ch] overflow-x-hidden [&_li>ul]:my-2 [&_li>ol]:my-2 [&_:not(pre)>code]:border [&_:not(pre)>code]:border-neutral-300 [&_:not(pre)>code]:rounded-md [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:bg-neutral-100 [&_:not(pre)>code]:text-[#476582] [&_:not(pre)>code]:font-normal [&_:not(pre)>code::before]:hidden [&_:not(pre)>code::after]:hidden dark:[&_:not(pre)>code]:bg-neutral-800 dark:[&_:not(pre)>code]:border-neutral-700 dark:[&_:not(pre)>code]:text-[#AAC8E4]',
           integ.typography.class

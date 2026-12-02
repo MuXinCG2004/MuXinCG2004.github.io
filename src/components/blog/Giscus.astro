@@ -1,71 +1,50 @@
----
-// Giscus comment system component
-// Configure at https://giscus.app and replace the placeholder values below
----
-
-<section class="giscus-container mt-8">
-  <div class="giscus"></div>
+<section class='giscus-container mt-8'>
+  <div class='giscus'></div>
 </section>
 
-<script is:inline>
-  ;(function () {
-    function getTheme() {
-      return document.documentElement.classList.contains('dark')
-        ? 'dark_dimmed'
-        : 'light'
-    }
-
-    function loadGiscus() {
-      const container = document.querySelector('.giscus')
-      if (!container || container.querySelector('iframe, script')) return
-
+<script>
+  let viewportObserver: IntersectionObserver | undefined
+  let themeObserver: MutationObserver | undefined
+  function cleanup() {
+    viewportObserver?.disconnect()
+    themeObserver?.disconnect()
+  }
+  document.addEventListener('astro:before-swap', cleanup)
+  document.addEventListener('astro:page-load', () => {
+    cleanup()
+    const container = document.querySelector('.giscus')
+    if (!container) return
+    const getTheme = () => document.documentElement.classList.contains('dark') ? 'dark_dimmed' : 'light'
+    const load = () => {
+      if (!container.isConnected || container.querySelector('script, iframe')) return
       const script = document.createElement('script')
       script.src = 'https://giscus.app/client.js'
-      script.setAttribute('data-repo', 'MuXinCG2004/muxincg2004.github.io')
-      script.setAttribute('data-repo-id', 'R_kgDORZejhw')
-      script.setAttribute('data-category', 'Announcements')
-      script.setAttribute('data-category-id', 'DIC_kwDORZejh84C5FQo')
-      script.setAttribute('data-mapping', 'pathname')
-      script.setAttribute('data-strict', '0')
-      script.setAttribute('data-reactions-enabled', '1')
-      script.setAttribute('data-emit-metadata', '0')
-      script.setAttribute('data-input-position', 'bottom')
-      script.setAttribute('data-theme', getTheme())
-      script.setAttribute('data-lang', 'zh-CN')
-      script.setAttribute('data-loading', 'lazy')
-      script.setAttribute('crossorigin', 'anonymous')
+      const settings = {
+        repo: 'MuXinCG2004/muxincg2004.github.io',
+        'repo-id': 'R_kgDORZejhw',
+        category: 'Announcements',
+        'category-id': 'DIC_kwDORZejh84C5FQo',
+        mapping: 'pathname', strict: '0',
+        'reactions-enabled': '1', 'emit-metadata': '0',
+        'input-position': 'bottom', theme: getTheme(), lang: 'zh-CN', loading: 'lazy'
+      }
+      for (const [key, value] of Object.entries(settings)) script.setAttribute(`data-${key}`, value)
+      script.crossOrigin = 'anonymous'
       script.async = true
-      container.appendChild(script)
+      script.onerror = () => script.remove()
+      container.append(script)
     }
-
-    // Sync theme changes with giscus iframe
-    function updateGiscusTheme() {
-      const iframe = document.querySelector('iframe.giscus-frame')
-      if (!iframe) return
-      iframe.contentWindow.postMessage(
-        { giscus: { setConfig: { theme: getTheme() } } },
-        'https://giscus.app'
+    viewportObserver = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      viewportObserver?.disconnect()
+      load()
+    }, { rootMargin: '400px' })
+    viewportObserver.observe(container.parentElement!)
+    themeObserver = new MutationObserver(() => {
+      container.querySelector<HTMLIFrameElement>('iframe.giscus-frame')?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: getTheme() } } }, 'https://giscus.app'
       )
-    }
-
-    // Watch for theme changes
-    const observer = new MutationObserver(function () {
-      updateGiscusTheme()
     })
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class']
-    })
-
-    document.addEventListener(
-      'astro:before-swap',
-      function () {
-        observer.disconnect()
-      },
-      { once: true }
-    )
-
-    document.addEventListener('astro:page-load', loadGiscus)
-    loadGiscus()
-  })()
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+  })
 </script>

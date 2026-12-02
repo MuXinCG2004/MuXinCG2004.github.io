@@ -11,10 +11,10 @@ const meta = {
 <PageLayout {meta}>
   <script is:inline>
     const url = new URL(window.location.href)
-    const path = url.pathname.split('/')
-    if (path.includes('posts')) {
-      const newUrl = `/blog/${path.pop()}`
-      window.location.href = newUrl
+    const path = url.pathname.split('/').filter(Boolean)
+    const id = path.at(-1)
+    if (path.includes('posts') && id && id !== 'posts') {
+      window.location.replace(`/blog/${id}/${url.search}${url.hash}`)
     }
   </script>
   <noscript>
@@ -24,7 +24,7 @@ const meta = {
       </p>
       <p>
         <a href='/'>Back to Home</a> |
-        <a href='/search'>Search</a>
+        <a href='/search/'>Search</a>
       </p>
     </div>
   </noscript>

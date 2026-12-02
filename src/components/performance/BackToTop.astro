@@ -1,0 +1,112 @@
+---
+import { Icon } from 'astro-pure/user'
+
+const { header: headerName, content: contentName, needPercent = true } = Astro.props
+---
+
+<div
+  class='z-10 group fixed bottom-8 end-4 transition-all flex flex-col gap-y-4 sm:end-8'
+  id='action-buttons'
+  data-header={headerName}
+  data-content={contentName}
+  data-need-percent={String(needPercent)}
+>
+  <slot name='other-icons' />
+  <button
+    aria-label='Back to Top'
+    class='relative size-10 flex items-center justify-center rounded-full border-2 border-transparent bg-muted text-muted-foreground duration-300 hover:border-border/75 sm:size-12 opacity-0'
+    id='to-top-btn'
+  >
+    <div
+      class='top-text absolute bottom-0 end-0 start-0 top-0 flex items-center justify-center group-[.ended]:opacity-0'
+    >
+      <span class='text'>10</span>
+      <span class='text-xs'>%</span>
+    </div>
+    <Icon name='up' class='top-icon group-[.ended]:opacity-100' />
+  </button>
+</div>
+
+<script>
+  let cleanup: (() => void) | undefined
+  document.addEventListener('astro:page-load', () => {
+    cleanup?.()
+    const actionBtns = document.getElementById('action-buttons')
+    const scrollBtn = document.getElementById('to-top-btn')
+    if (!actionBtns || !scrollBtn) return
+    const listeners = new AbortController()
+    const { signal } = listeners
+    const targetHeader = document.getElementById(actionBtns.dataset.header ?? '')
+    const article = document.getElementById(actionBtns.dataset.content ?? '')
+    const needPercent = actionBtns.dataset.needPercent !== 'false'
+    const label = scrollBtn.querySelector('.text')
+    let frame = 0
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) actionBtns.classList.toggle('show', !entry.isIntersecting)
+    })
+    if (targetHeader) observer.observe(targetHeader)
+    scrollBtn.addEventListener('click', () => {
+      document.documentElement.scrollTo({ behavior: 'smooth', top: 0 })
+    }, { signal })
+    function update() {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        if (!article || !label) return
+        const height = article.scrollHeight - document.documentElement.clientHeight
+        const scrollTop = window.scrollY - article.offsetTop
+        if (scrollTop < 0) return
+        const percent = height > 0 ? Math.round(scrollTop / height * 100) : 100
+        label.textContent = String(percent)
+        actionBtns!.classList.toggle('ended', percent > 100)
+      })
+    }
+    if (needPercent) {
+      document.addEventListener('scroll', update, { passive: true, signal })
+      update()
+    } else actionBtns.classList.add('ended')
+    cleanup = () => {
+      listeners.abort()
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
+  })
+  document.addEventListener('astro:before-swap', () => cleanup?.())
+</script>
+
+<style>
+  #action-buttons {
+    transform: translateY(4rem);
+    &.show {
+      transform: translateY(0);
+      & #to-top-btn {
+        opacity: 1;
+      }
+    }
+
+    /* To top button status change */
+    & #to-top-btn {
+      & .top-text,
+      & .top-icon {
+        transition-property: opacity;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+        transition-duration: 150ms;
+      }
+      & .top-text {
+        opacity: 1;
+      }
+      & .top-icon {
+        opacity: 0;
+      }
+    }
+    &.ended #to-top-btn,
+    & #to-top-btn:hover {
+      & .top-text {
+        opacity: 0;
+      }
+      & .top-icon {
+        opacity: 1;
+      }
+    }
+  }
+</style>

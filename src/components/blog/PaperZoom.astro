@@ -4,13 +4,10 @@ import config from '@/site-config'
 const { selector } = config.integ.mediumZoom
 ---
 
-<div hidden data-paper-zoom={selector} data-zoom-source={`${config.npmCDN}/medium-zoom/dist/pure/medium-zoom.min.umd.js`}></div>
+<div hidden data-paper-zoom={selector}></div>
 
 <script>
-  import { loadScript } from '@/utils/load-script'
-
   type Zoom = { detach(): void }
-  type MediumZoom = (images: HTMLImageElement[], options: { background: string }) => Zoom
   let zoom: Zoom | undefined
 
   document.addEventListener('astro:before-swap', () => {
@@ -21,14 +18,13 @@ const { selector } = config.integ.mediumZoom
   document.addEventListener('astro:page-load', async () => {
     const marker = document.querySelector<HTMLElement>('[data-paper-zoom]')
     if (!marker) return
-    const { paperZoom: selector, zoomSource } = marker.dataset
-    if (!selector || !zoomSource) return
+    const { paperZoom: selector } = marker.dataset
+    if (!selector) return
     const images = Array.from(document.querySelectorAll<HTMLImageElement>(selector))
     if (!images.length) return
 
     try {
-      await loadScript(zoomSource)
-      const mediumZoom = (window as Window & { mediumZoom?: MediumZoom }).mediumZoom
+      const { default: mediumZoom } = await import('medium-zoom')
       if (marker.isConnected) zoom = mediumZoom?.(images, { background: 'hsl(var(--background) / 0.85)' })
     } catch {
       // The original figure remains available when the optional viewer cannot load.
