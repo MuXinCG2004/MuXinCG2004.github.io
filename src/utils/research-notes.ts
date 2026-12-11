@@ -26,6 +26,11 @@ const seriesDescriptions = new Map<string, SeriesDetails>([
     label: 'Hugging Face LLM Course',
     kind: '课程笔记',
     description: 'Hugging Face 课程中的 Transformer 架构与语言模型笔记。'
+  }],
+  ['D2L', {
+    label: 'D2L · 动手学深度学习',
+    kind: '读书笔记',
+    description: '按《动手学深度学习》章节顺序重读基础：从线性模型、CNN、RNN 到 Transformer。'
   }]
 ])
 

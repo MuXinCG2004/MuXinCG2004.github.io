@@ -64,7 +64,7 @@ flowchart TB
 ```
 
 
-由于仓库中已经实现了`softmax`辅助函数。我们可以直接使用。因此，这次实验我们要做的工作只有简单的四则运算和转置即可。我们可以使用`mx.matmul`和`mx.add`以及`mx.swapaxs`即可，具体流程图如下
+由于仓库中已经实现了`softmax`辅助函数。我们可以直接使用。因此，这次实验我们要做的工作只有简单的四则运算和转置即可。我们可以使用`mx.matmul`和`mx.add`以及`mx.swapaxes`即可，具体流程图如下
 
 ```mermaid
 flowchart LR
@@ -92,7 +92,7 @@ flowchart LR
 ```
 
 
-最后，根据要求，我们可以首先根据qurry的shape来获取$d_k$用于之后的scale，然后，我们可以将key最后两维反转，然后和query做matmul操作，如果此时我们没有给定scale，那么我们会将$1 / \sqrt{d_k}$作为我们的scale。之后，我们检测mask是否已经给定，如果给定则将之前的结果和mask进行add操作，如果没有给定那么可以不用管他。最后，使用softmax操作。
+最后，根据要求，我们可以首先根据query的shape来获取$d_k$用于之后的scale，然后，我们可以将key最后两维反转，然后和query做matmul操作，如果此时我们没有给定scale，那么我们会将$1 / \sqrt{d_k}$作为我们的scale。之后，我们检测mask是否已经给定，如果给定则将之前的结果和mask进行add操作，如果没有给定那么可以不用管他。最后，使用softmax操作。
 
 因此，经过以上的原理和，我们最后可以编写代码如下
 
