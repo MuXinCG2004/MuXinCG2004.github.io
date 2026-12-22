@@ -47,9 +47,9 @@ flowchart LR
 
 我们的Task1是进行实现一个缩放点积注意力，有了对于之前课程的学习，我们对于缩放点积注意力已经有了一定的认识，我们首先写出公式
 
-```
-Attention = softmax(\frac{QK^{T}}{\sqrt{d_k}} + M)V
-```
+$$
+\mathrm{Attention}(Q,K,V) = \mathrm{softmax}\left(\frac{QK^{\top}}{\sqrt{d_k}} + M\right)V
+$$
 
 这里$\frac{1}{\sqrt{d_k}}$是默认的缩放因子。调用方可以提供不同的缩放因子
 
@@ -68,11 +68,14 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  Q["q (N,L,H,D)"] --> QK["q @ kᵀ (N,L,H,H)"]
-  K["k (N,L,D,H)"] --> QK
+  Q["q (N,L,E)<br/>linear + reshape + swapaxes"] --> QH["q (N,H,L,D)"]
+  K["k (N,S,E)<br/>同上"] --> KH["k (N,H,S,D)"]
+  QH --> QK["q @ kᵀ (N,H,L,S)"]
+  KH --> QK
   QK --> M["+ mask"]
   M --> S["softmax(-1)"]
-  S --> O["@ v (N,L,H,D)"]
+  S --> O["@ v (N,H,S,D) → (N,H,L,D)"]
+  O --> R["swapaxes + reshape (N,L,E)"]
 ```
 
 `mx.matmul(a, b)`和Numpy一致:将后两维当做矩阵，前面的维度按广播处理。所以`(N, L, H, D) @ (D, S)`会直接得到`(N, L, H, S)`，不需要我们再手动for循环遍历所有batch和head。同时，我们可以知道`a @ b`在mlx中完全和`mx.matmul(a, b)`等价
